@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>POS TPS Dashboard</title>
+  <style>
+    body { font-family: Arial; padding: 20px; background: #f5f7fa; }
+    h2,h3 { margin-bottom: 10px; }
+    .cards { display:flex; gap:12px; margin-bottom:20px; }
+    .card { flex:1; padding:15px; background:white; border-radius:8px; font-weight:bold; box-shadow:0 2px 6px rgba(0,0,0,0.1);}
+    select,input,button{padding:8px; margin:5px; border-radius:4px; border:1px solid #ccc;}
+    button{background:#2d8f2d; color:white; border:none; cursor:pointer;}
+    button:hover{background:#237423;}
+    table{width:100%; border-collapse:collapse; margin-top:18px; background:white;}
+    th,td{padding:8px; border:1px solid #ddd; text-align:center;}
+    th{background:#333; color:white;}
+    tr:nth-child(even){background:#f2f2f2;}
+  </style>
+</head>
+<body>
+
+<h2>📊 POS TPS Dashboard</h2>
+
+<div class="cards">
+  <div class="card">💰 Total Sales: <span id="total">0</span></div>
+  <div class="card">📅 Daily Sales: <span id="today">0</span></div>
+  <div class="card">📆 Weekly Sales: <span id="week">0</span></div>
+</div>
+
+<h3>➕ Add Transaction</h3>
+
+<select id="product" onchange="selectProduct()">
+  <option value="">Select Product</option>
+  <option value="TECH001|Logitech Wireless Mouse & Keyboard Black|15000">Logitech Wireless Mouse & Keyboard Black</option>
+  <option value="TECH002|Macbook Air 2024 256GB 16GB RAM Silver Laptop|220000">Macbook Air 2024 256GB 16GB RAM Silver Laptop</option>
+  <option value="TECH003|Samsung USB-C Charger Cable 3ft White|3500">Samsung USB-C Charger Cable 3ft White</option>
+  <option value="TECH004|Logitech G920 Driving Force Racing Wheel|180000">Logitech G920 Driving Force Racing Wheel</option>
+  <option value="TECH005|Apple AirPods 4 Wireless Earbuds|29000">Apple AirPods 4 Wireless Earbuds</option>
+  <option value="TECH006|PS5 - Sony PlayStation 5 Digital Edition|207000">PS5 - Sony PlayStation 5 Digital Edition</option>
+  <option value="TECH007|Apple Adjustable MacBook Laptop Stand|14000">Apple Adjustable MacBook Laptop Stand</option>
+  <option value="TECH008|ASUS TUF Gaming 27” 1440P HDR Monitor|85000">ASUS TUF Gaming 27” 1440P HDR Monitor</option>
+</select><br>
+
+<input id="code" placeholder="Item Code" readonly>
+<input id="desc" placeholder="Description" readonly>
+<input id="qty" type="number" placeholder="Quantity">
+<input id="price" type="number" placeholder="Unit Price">
+
+<select id="emp">
+  <option value="">Select Employee</option>
+  <option value="T.Mohamed">T.Mohamed</option>
+  <option value="T.Green">T.Green</option>
+  <option value="Deandre">Deandre</option>
+</select>
+
+<button onclick="addTransaction()">Submit Transaction</button>
+
+<h3>📋 Transactions</h3>
+<table>
+<thead>
+<tr>
+<th>Transaction ID</th><th>Item Code</th><th>Description</th><th>Timestamp</th>
+<th>Qty</th><th>Unit Price</th><th>Total</th><th>Employee</th>
+</tr>
+</thead>
+<tbody id="tableBody"></tbody>
+</table>
+
+<script>
+const API = "https://script.google.com/macros/s/AKfycbxY6VUs-mFGvzx6CN-ofarWS6oC9vPPXZlKhfBd_4867a3FdQeA36krP09ie2Aj_UuN/exec"; // replace with your Apps Script Web App URL
+
+function selectProduct(){
+  const v = document.getElementById("product").value;
+  if(!v) return;
+  const [code,desc,price] = v.split("|");
+  document.getElementById("code").value = code;
+  document.getElementById("desc").value = desc;
+  document.getElementById("price").value = price;
+}
+
+async function loadData(){
+  try{
+    const res = await fetch(API);
+    const data = await res.json();
+    document.getElementById("total").innerText = data.totalSales || 0;
+    document.getElementById("today").innerText = data.todaySales || 0;
+    document.getElementById("week").innerText = data.weekSales || 0;
+
+    const tbody = document.getElementById("tableBody");
+    tbody.innerHTML = "";
+    (data.transactions||[]).reverse().forEach(t=>{
+      tbody.innerHTML += `<tr>
+<td>${t["Transaction ID"]}</td>
+<td>${t["Item Code"]}</td>
+<td>${t["Item Description"]}</td>
+<td>${new Date(t["Timestamp"]).toLocaleString()}</td>
+<td>${t["Quantity"]}</td>
+<td>${t["Unit Price"]}</td>
+<td>${t["Total Price"]}</td>
+<td>${t["Employee"]}</td>
+</tr>`;
+    });
+
+  } catch(err){
+    console.error(err);
+    alert("Failed to load dashboard. Check your Apps Script URL.");
+  }
+}
+
+async function addTransaction(){
+  const payload = {
+    itemCode: document.getElementById("code").value,
+    itemDescription: document.getElementById("desc").value,
+    quantity: document.getElementById("qty").value,
+    unitPrice: document.getElementById("price").value,
+    employee: document.getElementById("emp").value
+  };
+  if(!payload.employee){ alert("Select an employee"); return; }
+
+  try{
+    const res = await fetch(API,{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body: JSON.stringify(payload)
+    });
+    const result = await res.json();
+    if(result.status==="success"){
+      alert("Transaction saved: "+result.transactionId);
+      document.getElementById("qty").value="";
+      document.getElementById("emp").value="";
+      loadData();
+    } else alert("Error: "+result.message);
+  } catch(err){
+    alert("Submission failed: "+err.message);
+  }
+}
+
+// Initial load
+loadData();
+</script>
+
+</body>
+</html>
